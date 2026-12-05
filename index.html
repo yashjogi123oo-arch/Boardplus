@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BoardPulse — Smart Board Exam Countdown & Prep Planner</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+      keyframes: {
+        pop: { '0%': { transform: 'scale(.95)', opacity: '0' }, '100%': { transform: 'scale(1)', opacity: '1' } },
+        slideIn: { '0%': { transform: 'translateY(-8px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } }
+      },
+      animation: { pop: 'pop .25s ease-out', slideIn: 'slideIn .3s ease-out' }
+    }
+  }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  [x-cloak]{display:none}
+  .digit { font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar{height:6px;width:6px}::-webkit-scrollbar-thumb{background:#6366f1aa;border-radius:4px}
+  .fade-in{animation:pop .3s ease-out}
+</style>
+<style type="text/tailwindcss">
+  .stat-card{ @apply bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm; }
+  .btn-primary{ @apply px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-500 transition shadow shadow-indigo-500/30; }
+  .btn-secondary{ @apply px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold text-sm transition; }
+  .btn-danger{ @apply px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-500/30 text-xs font-semibold transition; }
+  .digit-tile{ @apply bg-white/10 border border-white/15 rounded-2xl py-4; }
+  .input{ @apply w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500; }
+  .card{ @apply bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm; }
+  .form-label{ @apply block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wide; }
+  .stat-label{ @apply text-xs font-bold uppercase tracking-wide text-slate-400; }
+  .stat-value{ @apply text-3xl md:text-4xl font-extrabold mt-1; }
+</style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-300 min-h-screen">
+
+<!-- ===== HEADER ===== -->
+<header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white font-extrabold text-xl shadow-lg shadow-indigo-500/30">BP</div>
+    <div class="mr-auto">
+      <h1 class="font-extrabold text-lg leading-tight tracking-tight">BoardPulse</h1>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Smart Board Exam Countdown &amp; Prep Planner</p>
+    </div>
+    <button id="btn-theme" title="Toggle theme" class="p-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+      <span id="icon-sun" class="hidden">☀️</span><span id="icon-moon">🌙</span>
+    </button>
+  </div>
+  <!-- Tabs -->
+  <div class="max-w-7xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto">
+    <button data-tab="dashboard" class="tab-btn px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap bg-indigo-600 text-white">📊 Dashboard</button>
+    <button data-tab="today" class="tab-btn px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700">🎯 Today's Focus</button>
+    <button data-tab="subjects" class="tab-btn px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700">📚 Subjects</button>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-6 space-y-8">
+
+  <!-- ===== PRESET LOADER ===== -->
+  <section id="preset-bar" class="rounded-2xl p-4 md:p-5 bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 text-white shadow-xl shadow-indigo-500/20 flex flex-col md:flex-row md:items-center gap-4">
+    <div class="flex-1">
+      <h2 class="font-bold text-lg">⚡ Quick Start — Load a board preset</h2>
+      <p class="text-indigo-100 text-sm">Populates realistic CBSE Class 11 or Class 12 annual exam dates, milestones, subjects and chapters instantly. You can edit everything afterwards.</p>
+    </div>
+    <div class="flex flex-wrap gap-2 w-full sm:w-auto md:max-w-md lg:grid lg:grid-cols-2">
+      <button data-preset="12:science" class="preset-btn px-4 py-2 rounded-xl bg-white text-indigo-700 font-semibold text-sm hover:bg-indigo-50 transition shadow">Class 12 — Science Stream</button>
+      <button data-preset="12:commerce" class="preset-btn px-4 py-2 rounded-xl bg-emerald-400 text-emerald-950 font-semibold text-sm hover:bg-emerald-300 transition shadow">Class 12 — Commerce Stream</button>
+      <button data-preset="11:science" class="preset-btn px-4 py-2 rounded-xl bg-white text-indigo-700 font-semibold text-sm hover:bg-indigo-50 transition shadow">Class 11 — Science Stream</button>
+      <button data-preset="11:commerce" class="preset-btn px-4 py-2 rounded-xl bg-emerald-400 text-emerald-950 font-semibold text-sm hover:bg-emerald-300 transition shadow">Class 11 — Commerce Stream</button>
+    </div>
+  </section>
+
+  <!-- ===== TOP STATS BAR ===== -->
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+    <div class="stat-card"><div class="stat-label">Overall Readiness</div><div id="stat-readiness" class="stat-value text-indigo-500">0%</div><div class="mt-2 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="stat-readiness-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500" style="width:0%"></div></div></div>
+    <div class="stat-card"><div class="stat-label">Chapters Done</div><div id="stat-chapters" class="stat-value text-emerald-500">0</div><div id="stat-chapters-sub" class="text-xs text-slate-400">of 0 total</div></div>
+    <div class="stat-card"><div class="stat-label">Days to First Exam</div><div id="stat-days" class="stat-value text-amber-500">—</div><div id="stat-days-sub" class="text-xs text-slate-400">until next exam</div></div>
+    <div class="stat-card"><div class="stat-label">Study Streak</div><div id="stat-streak" class="stat-value text-orange-500">0 🔥</div><div id="stat-streak-sub" class="text-xs text-slate-400">days in a row</div></div>
+  </section>
+
+  <!-- ===== SMART WARNINGS ===== -->
+  <section id="warnings" class="space-y-3"></section>
+
+  <!-- ===== TAB: DASHBOARD ===== -->
+  <div id="tab-dashboard" class="space-y-8">
+    <!-- HERO countdown -->
+    <section class="rounded-3xl overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-2xl">
+      <div class="p-6 md:p-10 text-center">
+        <p class="text-indigo-300 text-sm font-semibold tracking-widest uppercase">Next Upcoming Exam</p>
+        <h2 id="hero-subject" class="text-2xl md:text-4xl font-extrabold mt-2">Add an exam to begin</h2>
+        <p id="hero-date" class="text-indigo-200 text-sm mt-1">—</p>
+        <div id="hero-timer" class="grid grid-cols-4 gap-2 md:gap-4 max-w-2xl mx-auto mt-6">
+          <div class="digit-tile"><div id="cd-d" class="digit text-3xl md:text-5xl font-extrabold">0</div><div class="text-[10px] md:text-xs uppercase tracking-widest text-indigo-300 mt-1">Days</div></div>
+          <div class="digit-tile"><div id="cd-h" class="digit text-3xl md:text-5xl font-extrabold">0</div><div class="text-[10px] md:text-xs uppercase tracking-widest text-indigo-300 mt-1">Hours</div></div>
+          <div class="digit-tile"><div id="cd-m" class="digit text-3xl md:text-5xl font-extrabold">0</div><div class="text-[10px] md:text-xs uppercase tracking-widest text-indigo-300 mt-1">Minutes</div></div>
+          <div class="digit-tile"><div id="cd-s" class="digit text-3xl md:text-5xl font-extrabold text-emerald-400">0</div><div class="text-[10px] md:text-xs uppercase tracking-widest text-indigo-300 mt-1">Seconds</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXAMS -->
+    <section>
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+        <div>
+          <h2 class="text-xl font-bold">📅 Exams</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Countdown cards update every second. Urgency is color-coded.</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="btn-export-ics" class="btn-secondary">📥 Export to Calendar (.ics)</button>
+          <button id="btn-reminder" class="btn-secondary">🔕 Browser Reminder: Off</button>
+          <button id="btn-add-exam" class="btn-primary">＋ Add Exam</button>
+        </div>
+      </div>
+      <div id="exam-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- MILESTONES -->
+    <section>
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+        <div>
+          <h2 class="text-xl font-bold">🏁 Important Milestones</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Pre-Boards, Practicals, Admit Cards, Result Day — non-exam dates.</p>
+        </div>
+        <button id="btn-add-milestone" class="btn-primary">＋ Add Milestone</button>
+      </div>
+      <div id="milestone-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+  <!-- ===== EXAM DAY BAG CHECKLIST ===== -->
+<section>
+  <h2 class="text-xl font-bold">🎒 Exam Day Bag Checklist</h2>
+  <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Tick these off the night before each exam — saved automatically.</p>
+  <div id="bag-card" class="card p-5"></div>
+</section>
+</div>
+
+  <!-- ===== TAB: TODAY ===== -->
+  <div id="tab-today" class="hidden space-y-6">
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+      <h2 class="text-xl font-bold flex items-center gap-2">🎯 Today's Smart Study Plan</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Auto-generated by the rule-based planner: prioritizes the closest exam, then overdue and pending chapters. Updates the moment you check something off.</p>
+      <div id="today-plan" class="mt-5 space-y-4"></div>
+    </section>
+  </div>
+
+  <!-- ===== TAB: SUBJECTS ===== -->
+  <div id="tab-subjects" class="hidden space-y-6">
+    <section class="flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <h2 class="text-xl font-bold">📚 Subject-wise Preparation Timeline</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Add chapters with target dates, mark them done, track readiness.</p>
+      </div>
+      <button id="btn-add-subject" class="btn-primary">＋ Add Subject</button>
+    </section>
+    <div id="subject-list" class="space-y-4"></div>
+  </div>
+</main>
+
+<footer class="py-8 px-4">
+  <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
+    <button id="btn-backup-export" class="btn-secondary">💾 Export Backup (.json)</button>
+    <button id="btn-backup-import" class="btn-secondary">📂 Import Backup</button>
+    <input type="file" id="import-file" accept="application/json,.json" class="hidden">
+    <p class="text-xs text-slate-400 dark:text-slate-500 sm:ml-2">BoardPulse — data is saved automatically in your browser's localStorage. Good luck! 🎓</p>
+  </div>
+</footer>
+
+<!-- ===== POMODORO WIDGET ===== -->
+<div id="pom-widget" class="fixed bottom-4 right-4 z-40 w-[calc(100vw-2rem)] sm:w-80">
+  <div class="rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all">
+    <button id="pom-header" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+      <span class="text-xl">🍅</span>
+      <div class="flex-1 text-left">
+        <p class="font-bold text-sm leading-tight">Focus Timer</p>
+        <p id="pom-sub-label" class="text-[11px] text-slate-400 truncate">25 min focus · 5 min break</p>
+      </div>
+      <span id="pom-mini" class="digit font-extrabold text-lg tabular-nums">25:00</span>
+      <span id="pom-chevron" class="text-slate-400 transition-transform">⌃</span>
+    </button>
+    <div id="pom-body" class="hidden px-4 pb-4 border-t border-slate-100 dark:border-slate-800">
+      <div class="flex gap-2 mt-3">
+        <button data-pom-mode="focus" class="pom-mode-btn flex-1 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white">🎯 Focus 25</button>
+        <button data-pom-mode="break" class="pom-mode-btn flex-1 py-1.5 rounded-xl text-xs font-bold transition bg-slate-200 dark:bg-slate-800">☕ Break 5</button>
+      </div>
+      <div class="text-center mt-3">
+        <div id="pom-time" class="digit text-5xl font-extrabold tabular-nums tracking-tight">25:00</div>
+        <div id="pom-state" class="text-[11px] uppercase tracking-widest font-bold text-slate-400 mt-1">Ready</div>
+      </div>
+      <label class="form-label mt-3">Studying</label>
+      <select id="pom-subject" class="input"><option value="">General study</option></select>
+      <div class="flex gap-2 mt-3">
+        <button id="pom-start" class="btn-primary flex-1">▶ Start</button>
+        <button id="pom-reset" class="btn-secondary">↺ Reset</button>
+      </div>
+      <div class="flex items-center justify-between mt-3 text-xs text-slate-400">
+        <span id="pom-stats">Focused: 0 min · 0 sessions</span>
+        <span class="text-2xl" title="Total focused time">⏱</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONFETI CANVAS ===== -->
+<canvas id="confetti-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-[60]"></canvas>
+
+<!-- ===== MODAL ===== -->
+<div id="modal-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div id="modal-box" class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto fade-in">
+    <div class="flex items-center justify-between mb-4">
+      <h3 id="modal-title" class="font-bold text-lg">Title</h3>
+      <button id="modal-close" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+    </div>
+    <div id="modal-body" class="space-y-3"></div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold text-sm shadow-2xl"></div>
+
+
+<script>
+/* ================================================================
+   BoardPulse — single-file app. Vanilla JS + localStorage.
+   ================================================================ */
+'use strict';
+
+/* ---------- Utilities ---------- */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const todayStr = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const daysUntil = (dateStr) => {
+  if (!dateStr) return null;
+  const t = new Date(dateStr + 'T00:00:00');
+  return Math.ceil((t - todayStr()) / 86400000);
+};
+const fmtDate = (ds) => {
+  if (!ds) return '—';
+  const d = new Date(ds + (ds.length === 10 ? 'T00:00:00' : ''));
+  return d.toLocaleDateString(undefined, { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+};
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n) => String(n).padStart(2, '0');
+
+function toast(msg, ms=2200){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.add('hidden'), ms);
+}
+
+/* ---------- State ---------- */
+const LS_KEY = 'boardpulse.v1';
+let state = {
+  exams: [],        // {id, subject, date, time, code}
+  milestones: [],   // {id, title, type, date}
+  subjects: [],     // {id, name, color, chapters:[{id,title,target,done,doneDate}]}
+  streak: { count: 0, lastDay: null },
+  theme: 'light',
+  presetLoaded: false,
+  reminders: false,
+  focus: { totalMinutes: 0, sessions: 0, subject: '' },   // Pomodoro stats
+  checklist: {},    // exam-day bag: {itemKey: true/false}
+};
+
+function save(){ try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){ console.warn('save failed', e); } }
+function load(){
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const p = JSON.parse(raw); state = Object.assign(state, p);
+      if (!state.focus) state.focus = { totalMinutes: 0, sessions: 0, subject: '' };
+      if (!state.checklist) state.checklist = {};
+    }
+  } catch(e){ console.warn('load failed', e); }
+}
+
+/* ---------- Presets ---------- */
+function futureDate(offsetDays){
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().slice(0,10);
+}
+
+const SCIENCE_CHAPTERS_12 = {
+  'Physics': ['Electric Charges & Fields','Current Electricity','Magnetic Effects of Current','EMI & Alternating Current','Ray Optics','Dual Nature of Radiation','Atoms & Nuclei','Semiconductor Electronics'],
+  'Chemistry': ['Solutions','Electrochemistry','Chemical Kinetics','d- and f-Block Elements','Coordination Compounds','Haloalkanes & Haloarenes','Alcohols, Phenols & Ethers','Biomolecules'],
+  'Mathematics': ['Relations & Functions','Inverse Trigonometric Functions','Matrices','Determinants','Continuity & Differentiability','Application of Integrals','Differential Equations','Vector Algebra','Three Dimensional Geometry','Probability'],
+  'Biology': ['Sexual Reproduction in Flowering Plants','Human Reproduction','Reproductive Health','Principles of Inheritance','Molecular Basis of Inheritance','Evolution','Human Health & Disease','Ecosystem'],
+  'English Core': ['Flamingo: The Last Lesson','Flamingo: Lost Spring','Vistas: The Tiger King','Writing Skills: Notices','Writing Skills: Invitations','Poem: My Mother at Sixty-six']
+};
+const COMMERCE_CHAPTERS_12 = {
+  'Accountancy': ['Accounting for Partnership Firms','Reconstitution: Admission of Partner','Retirement & Death of Partner','Dissolution of Partnership','Share Capital Issue','Debentures','Financial Statements of Company','Cash Flow Statement'],
+  'Business Studies': ['Nature & Significance of Management','Principles of Management','Business Environment','Planning','Organising','Staffing','Directing','Controlling','Financial Management','Marketing Management'],
+  'Economics': ['National Income Accounting','Money & Banking','Determination of Income & Employment','Government Budget & Economy','Open Economy Macroeconomics','Consumer Equilibrium & Demand','Producer Behaviour & Supply','Forms of Market & Price Determination'],
+  'Mathematics': ['Relations & Functions','Matrices','Determinants','Continuity & Differentiability','Differential Equations','Linear Programming','Probability'],
+  'English Core': ['Flamingo: The Last Lesson','Flamingo: Lost Spring','Vistas: The Tiger King','Writing Skills: Notices','Writing Skills: Invitations']
+};
+const SCIENCE_CHAPTERS_11 = {
+  'Physics': ['Units & Measurements','Motion in a Straight Line','Motion in a Plane','Laws of Motion','Work, Energy & Power','System of Particles & Rotational Motion','Gravitation','Properties of Solids & Liquids','Thermodynamics','Kinetic Theory of Gases'],
+  'Chemistry': ['Some Basic Concepts of Chemistry','Structure of Atom','Classification of Elements & Periodicity','Chemical Bonding & Molecular Structure','States of Matter','Thermodynamics','Equilibrium','Redox Reactions','Hydrogen','s-Block Elements','p-Block Elements','Organic Chemistry: Basic Principles'],
+  'Mathematics': ['Sets','Relations & Functions','Trigonometric Functions','Complex Numbers & Quadratic Equations','Linear Inequalities','Permutations & Combinations','Binomial Theorem','Sequences & Series','Straight Lines','Conic Sections','Limits & Derivatives','Probability'],
+  'Biology': ['The Living World','Biological Classification','Plant Kingdom','Animal Kingdom','Morphology of Flowering Plants','Anatomy of Flowering Plants','Structural Organisation in Animals','Cell: The Unit of Life','Plant Physiology','Human Physiology'],
+  'English Core': ['Hornbill: The Portrait of a Lady','Hornbill: A Photograph','Snapshots: The Summer of the Beautiful White Horse','Writing Skills: Notices','Writing Skills: Report Writing','Poem: A Photograph']
+};
+const COMMERCE_CHAPTERS_11 = {
+  'Accountancy': ['Theory Base of Accounting','Recording of Transactions','Bank Reconciliation Statement','Depreciation & Provisions','Bill of Exchange','Trial Balance & Rectification of Errors','Financial Statements I','Financial Statements II','Computers in Accounting'],
+  'Business Studies': ['Business, Trade & Commerce','Forms of Business Organisation','Public, Private & Global Enterprises','Business Services','Emerging Modes of Business','Social Responsibility of Business','Sources of Business Finance','Small Business & Entrepreneurship','Internal Trade','International Business'],
+  'Economics': ['Introduction to Economics','Collection & Organisation of Data','Presentation of Data','Measures of Central Tendency','Correlation','Index Numbers','Indian Economy on the Eve of Independence','Liberalisation, Privatisation & Globalisation','Human Capital Formation','Rural Development'],
+  'Mathematics': ['Sets','Relations & Functions','Trigonometric Functions','Complex Numbers & Quadratic Equations','Permutations & Combinations','Binomial Theorem','Sequences & Series','Straight Lines','Limits & Derivatives','Probability'],
+  'English Core': ['Hornbill: The Portrait of a Lady','Hornbill: A Photograph','Snapshots: The Summer of the Beautiful White Horse','Writing Skills: Notices','Writing Skills: Report Writing']
+};
+const SUBJECT_COLORS = ['#6366f1','#10b981','#f59e0b','#ef4444','#06b6d4','#8b5cf6','#ec4899','#14b8a6'];
+
+function presetChaptersMap(klass, stream){
+  if (klass === '11') return stream === 'science' ? SCIENCE_CHAPTERS_11 : COMMERCE_CHAPTERS_11;
+  return stream === 'science' ? SCIENCE_CHAPTERS_12 : COMMERCE_CHAPTERS_12;
+}
+
+function buildPreset(klass, stream){
+  const chaptersMap = presetChaptersMap(klass, stream);
+  const subjects = Object.keys(chaptersMap);
+  // Class 11 annuals come a little earlier; Class 12 boards later
+  const base = klass === '11' ? 34 : 52;
+  // note: first two exams are 1 day apart to demo the Tight Gap Warning
+  const offsets = [base, base + 1, base + 4, base + 7, base + 10];
+  const codePrefix = klass + (stream === 'science' ? 'S' : 'C');
+  const exams = subjects.map((s, i) => ({
+    id: uid(), subject: s, date: futureDate(offsets[i]),
+    time: '10:30', code: `${codePrefix}-${String(i + 1).padStart(2, '0')}`
+  }));
+  // mark a couple of chapters already done so stats look real
+  const subj = subjects.map((name, si) => {
+    const chapters = chaptersMap[name].map((title, ci) => ({
+      id: uid(), title, done: (si + ci) % 5 === 0,
+      target: futureDate(Math.max(3, Math.round(base/2) - si*3 - ci*2)),
+      doneDate: null
+    }));
+    return { id: uid(), name, color: SUBJECT_COLORS[si % SUBJECT_COLORS.length], chapters };
+  });
+  const label = klass === '11' ? 'Half-Yearly' : 'Pre-Board';
+  const milestones = [
+    { id: uid(), title: `${label} Exam I`, type: 'Pre-Boards', date: futureDate(klass === '11' ? 10 : 20) },
+    { id: uid(), title: `${label} Exam II`, type: 'Pre-Boards', date: futureDate(klass === '11' ? 22 : 38) },
+    { id: uid(), title: 'Practical Exams Begin', type: 'Practical Exams', date: futureDate(base - 5) },
+    { id: uid(), title: 'Admit Card Release', type: 'Admit Card Release', date: futureDate(base - 3) },
+    { id: uid(), title: klass === '11' ? 'Class 11 Result Day' : 'Board Result Day', type: 'Result Day', date: futureDate(klass === '11' ? 100 : 150) },
+  ];
+  return { exams, milestones, subjects };
+}
+
+function applyPreset(klass, stream){
+  const p = buildPreset(klass, stream);
+  state.exams = p.exams;
+  state.milestones = p.milestones;
+  state.subjects = p.subjects;
+  state.presetLoaded = true;
+  save(); renderAll();
+  toast(`✅ CBSE Class ${klass} ${stream === 'science' ? 'Science' : 'Commerce'} preset loaded!`);
+}
+
+/* ---------- Sorting / next-exam ---------- */
+function upcomingExams(){
+  return state.exams
+    .map(e => ({...e, ts: new Date(e.date + 'T' + (e.time || '10:30') + ':00')}))
+    .filter(e => e.ts > new Date())
+    .sort((a,b) => a.ts - b.ts);
+}
+function nextExam(){ return upcomingExams()[0] || null; }
+
+/* ---------- Warnings Engine ---------- */
+function computeWarnings(){
+  const warns = [];
+  // Tight gap: two exams < 2 days apart (upcoming)
+  const up = upcomingExams();
+  for (let i = 0; i < up.length - 1; i++){
+    const gap = (up[i+1].ts - up[i].ts) / 86400000;
+    if (gap < 2){
+      warns.push({
+        type: 'tight',
+        html: `<strong>⚠️ Tight Gap Warning:</strong> <span class="font-semibold">${esc(up[i].subject)}</span> and <span class="font-semibold">${esc(up[i+1].subject)}</span> are only <strong>${gap < 1 ? Math.round(gap*24) + ' hours' : gap.toFixed(1) + ' days'}</strong> apart. Plan a combined revision slot.`
+      });
+    }
+  }
+  // Behind schedule: subjects with overdue pending chapters
+  state.subjects.forEach(s => {
+    const overdue = s.chapters.filter(c => !c.done && c.target && daysUntil(c.target) < 0);
+    if (overdue.length > 0){
+      warns.push({
+        type: 'behind',
+        html: `<strong>🐌 Behind Schedule Alert:</strong> <span class="font-semibold">${esc(s.name)}</span> has <strong>${overdue.length}</strong> pending chapter${overdue.length>1?'s':''} past its target date${overdue.length>1?'s':''} (e.g. “${esc(overdue[0].title)}”, ${Math.abs(daysUntil(overdue[0].target))} day(s) overdue).`
+      });
+    }
+  });
+  return warns;
+}
+function renderWarnings(){
+  const box = $('#warnings');
+  const warns = computeWarnings();
+  if (!warns.length){
+    box.innerHTML = `<div class="rounded-2xl p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-sm font-medium">✅ All clear — no scheduling conflicts and no chapters behind schedule. Keep it up!</div>`;
+    return;
+  }
+  box.innerHTML = warns.map(w => `
+    <div class="animate-slideIn rounded-2xl p-4 border text-sm ${w.type==='tight'
+      ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/30 text-amber-800 dark:text-amber-300'
+      : 'bg-red-50 dark:bg-red-500/10 border-red-300 dark:border-red-500/30 text-red-800 dark:text-red-300'}">${w.html}</div>`).join('');
+}
+
+/* ---------- Countdowns ---------- */
+let tick = null;
+function startTicker(){
+  if (tick) clearInterval(tick);
+  renderCountdowns();
+  tick = setInterval(renderCountdowns, 1000);
+}
+function renderCountdowns(){
+  const nx = nextExam();
+  if (nx){
+    const diff = nx.ts - new Date();
+    if (diff > 0){
+      $('#hero-subject').textContent = nx.subject;
+      $('#hero-date').textContent = `${fmtDate(nx.date)} · ${nx.time || '10:30'} · Code ${nx.code || '—'}`;
+      $('#cd-d').textContent = Math.floor(diff/86400000);
+      $('#cd-h').textContent = pad(Math.floor(diff/3600000)%24);
+      $('#cd-m').textContent = pad(Math.floor(diff/60000)%60);
+      $('#cd-s').textContent = pad(Math.floor(diff/1000)%60);
+    }
+  } else {
+    $('#hero-subject').textContent = 'No upcoming exams';
+    $('#hero-date').textContent = 'Add an exam or load a preset to start the countdown';
+    ['d','h','m','s'].forEach(k => $('#cd-'+k).textContent = '0');
+  }
+  renderExamCards();
+}
+
+function urgencyBadge(days){
+  if (days == null) return { label:'—', cls:'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' };
+  if (days < 0) return { label:'Done ✓', cls:'bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400' };
+  if (days <= 3) return { label:`${days}d — CRITICAL`, cls:'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300 animate-pulse' };
+  if (days <= 7) return { label:`${days}d — Urgent`, cls:'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' };
+  if (days <= 21) return { label:`${days}d — On track`, cls:'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300' };
+  return { label:`${days}d — Comfortable`, cls:'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' };
+}
+
+function renderExamCards(){
+  const grid = $('#exam-grid');
+  const exams = [...state.exams].sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+  if (!exams.length){ grid.innerHTML = emptyState('No exams yet', 'Use “Add Exam” or load a preset above.'); return; }
+  grid.innerHTML = exams.map(e => {
+    const days = daysUntil(e.date);
+    const u = urgencyBadge(days);
+    const ts = new Date(e.date + 'T' + (e.time||'10:30') + ':00');
+    const diff = ts - new Date();
+    const passed = diff <= 0;
+    return `
+    <div class="card p-5 fade-in relative overflow-hidden">
+      <div class="absolute top-0 left-0 h-full w-1.5" style="background:${subjectColorFor(e.subject)}"></div>
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="font-bold leading-tight">${esc(e.subject)}</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Code ${esc(e.code||'—')} · ${fmtDate(e.date)} · ${esc(e.time||'10:30')}</p>
+        </div>
+        <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full ${u.cls}">${u.label}</span>
+      </div>
+      <div class="grid grid-cols-4 gap-2 mt-4 text-center">
+        ${passed ? `<div class="col-span-4 text-sm font-semibold text-slate-400">Exam completed 🎓</div>` : `
+        <div class="bg-slate-50 dark:bg-slate-800 rounded-xl py-2"><div class="digit font-extrabold text-xl">${Math.max(0,Math.floor(diff/86400000))}</div><div class="text-[10px] uppercase text-slate-400">days</div></div>
+        <div class="bg-slate-50 dark:bg-slate-800 rounded-xl py-2"><div class="digit font-extrabold text-xl">${pad(Math.max(0,Math.floor(diff/3600000)%24))}</div><div class="text-[10px] uppercase text-slate-400">hrs</div></div>
+        <div class="bg-slate-50 dark:bg-slate-800 rounded-xl py-2"><div class="digit font-extrabold text-xl">${pad(Math.max(0,Math.floor(diff/60000)%60))}</div><div class="text-[10px] uppercase text-slate-400">min</div></div>
+        <div class="bg-slate-50 dark:bg-slate-800 rounded-xl py-2"><div class="digit font-extrabold text-xl text-emerald-500">${pad(Math.max(0,Math.floor(diff/1000)%60))}</div><div class="text-[10px] uppercase text-slate-400">sec</div></div>`}
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button data-edit-exam="${e.id}" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">✏️ Edit</button>
+        <button data-del-exam="${e.id}" class="btn-danger">🗑 Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function subjectColorFor(name){
+  const s = state.subjects.find(x => x.name.toLowerCase() === String(name).toLowerCase());
+  return s ? s.color : '#6366f1';
+}
+
+/* ---------- Milestones ---------- */
+const MILESTONE_TYPES = ['Pre-Boards','Practical Exams','Admit Card Release','Result Day','Other'];
+function milestoneIcon(t){
+  return ({'Pre-Boards':'📝','Practical Exams':'🔬','Admit Card Release':'🎫','Result Day':'🏆','Other':'📌'})[t] || '📌';
+}
+function renderMilestones(){
+  const grid = $('#milestone-grid');
+  if (!state.milestones.length){ grid.innerHTML = emptyState('No milestones yet','Add Pre-Boards, Practicals, Admit Card or Result Day dates.'); grid.className=''; return; }
+  grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4';
+  const items = [...state.milestones].sort((a,b)=>a.date.localeCompare(b.date));
+  grid.innerHTML = items.map(m => {
+    const d = daysUntil(m.date);
+    const past = d < 0;
+    return `
+    <div class="card p-4 fade-in">
+      <div class="flex items-start justify-between">
+        <div class="text-2xl">${milestoneIcon(m.type)}</div>
+        <button data-del-ms="${m.id}" class="text-slate-300 hover:text-red-500 transition text-sm">✕</button>
+      </div>
+      <h3 class="font-bold text-sm mt-2 leading-snug">${esc(m.title)}</h3>
+      <p class="text-[11px] uppercase tracking-wide text-slate-400 mt-0.5">${esc(m.type)}</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${fmtDate(m.date)}</p>
+      <div class="mt-3 text-sm font-bold ${past ? 'text-slate-400' : d <= 7 ? 'text-red-500' : d <= 21 ? 'text-amber-500' : 'text-emerald-500'}">
+        ${past ? 'Passed' : d === 0 ? 'Today!' : `${d} day${d!==1?'s':''} remaining`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- Subjects & Readiness ---------- */
+function subjectReadiness(sub){
+  const total = sub.chapters.length;
+  if (!total) return 0;
+  const done = sub.chapters.filter(c => c.done).length;
+  const pct = total ? (done/total)*100 : 0;
+  // time pressure: days left to this subject's exam
+  const exam = state.exams.find(e => e.subject.toLowerCase() === sub.name.toLowerCase());
+  const days = exam ? daysUntil(exam.date) : null;
+  let score = pct; // base = completion
+  if (days != null && days >= 0){
+    // expected pace: what % *should* be done by now given remaining time vs total window? Use simple blend:
+    // readiness = completion% adjusted upward if plenty of time, downward if exam is imminent and incomplete.
+    if (days <= 7) score = pct * (0.5 + 0.5*(done/total)); // imminent exam punishes incompleteness
+    else if (days <= 30) score = pct * 1.05; // slight grace
+    else score = Math.min(100, pct * 1.1 + 5);
+  } else if (days != null && days < 0){
+    score = pct;
+  }
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+function renderSubjects(){
+  const list = $('#subject-list');
+  if (!state.subjects.length){ list.innerHTML = emptyState('No subjects yet','Add subjects and chapters to build your prep timeline.'); return; }
+  list.innerHTML = state.subjects.map(s => {
+    const total = s.chapters.length;
+    const done = s.chapters.filter(c=>c.done).length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    const ready = subjectReadiness(s);
+    const open = s._open ? '' : 'hidden';
+    const chapters = [...s.chapters].sort((a,b)=>(a.done?1:0)-(b.done?1:0) || (a.target||'9999').localeCompare(b.target||'9999'));
+    return `
+    <div class="card overflow-hidden fade-in">
+      <button data-toggle-subject="${s.id}" class="w-full text-left p-5 flex items-center gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-lg shrink-0" style="background:${s.color}">${esc(s.name[0]||'?')}</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-bold">${esc(s.name)}</h3>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-bold">Readiness ${ready}%</span>
+          </div>
+          <div class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${s.color}"></div>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">${done}/${total} chapters done · ${pct}% complete</p>
+        </div>
+        <span class="text-slate-400 text-xl shrink-0 transition-transform ${s._open?'rotate-180':''}">⌄</span>
+      </button>
+      <div class="${open} px-5 pb-5 border-t border-slate-100 dark:border-slate-800">
+        <div class="pt-4 space-y-2">
+          ${chapters.map(c => {
+            const d = c.target ? daysUntil(c.target) : null;
+            const overdue = !c.done && d != null && d < 0;
+            const soon = !c.done && d != null && d >= 0 && d <= 5;
+            return `
+            <div class="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl px-3 py-2.5 ${c.done ? 'opacity-60' : ''}">
+              <input type="checkbox" data-chapter="${s.id}|${c.id}" ${c.done?'checked':''} class="w-5 h-5 accent-emerald-600 cursor-pointer shrink-0">
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium ${c.done?'line-through':''} truncate">${esc(c.title)}</p>
+                <p class="text-[11px] ${overdue?'text-red-500 font-semibold':soon?'text-amber-500 font-semibold':'text-slate-400'}">
+                  Target: ${c.target ? fmtDate(c.target) : 'not set'}${overdue ? ` · ${Math.abs(d)}d overdue` : soon ? ` · ${d}d left` : ''}
+                </p>
+              </div>
+              <button data-del-chapter="${s.id}|${c.id}" class="text-slate-300 hover:text-red-500 text-sm shrink-0">✕</button>
+            </div>`;
+          }).join('') || '<p class="text-sm text-slate-400">No chapters yet — add one below.</p>'}
+        </div>
+        <form data-add-chapter="${s.id}" class="mt-3 flex flex-col sm:flex-row gap-2">
+          <input type="text" name="title" placeholder="Chapter / topic name" class="input flex-1" required>
+          <input type="date" name="target" class="input sm:w-40">
+          <button class="btn-primary shrink-0">＋ Chapter</button>
+        </form>
+        <div class="flex justify-end mt-3">
+          <button data-del-subject="${s.id}" class="btn-danger">🗑 Delete subject</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- Stats & Streak ---------- */
+function renderStats(){
+  let total = 0, done = 0, readySum = 0, n = 0;
+  state.subjects.forEach(s => {
+    total += s.chapters.length;
+    done += s.chapters.filter(c=>c.done).length;
+    if (s.chapters.length){ readySum += subjectReadiness(s); n++; }
+  });
+  const overall = n ? Math.round(readySum/n) : 0;
+  $('#stat-readiness').textContent = overall + '%';
+  $('#stat-readiness-bar').style.width = overall + '%';
+  $('#stat-chapters').textContent = done;
+  $('#stat-chapters-sub').textContent = `of ${total} total`;
+  const nx = nextExam();
+  const d = nx ? daysUntil(nx.date) : null;
+  $('#stat-days').textContent = d == null ? '—' : d;
+  $('#stat-days-sub').textContent = nx ? `until ${nx.subject}` : 'no upcoming exam';
+  $('#stat-streak').textContent = state.streak.count + ' 🔥';
+  // streak decay check
+  $('#stat-streak-sub').textContent = state.streak.count ? (state.streak.lastDay === new Date().toDateString() ? 'active today — keep it going!' : 'last active ' + state.streak.lastDay) : 'mark a chapter done to start';
+}
+function registerStreakActivity(){
+  const today = new Date().toDateString();
+  const s = state.streak;
+  if (s.lastDay === today) return;
+  const yest = new Date(); yest.setDate(yest.getDate()-1);
+  s.count = (s.lastDay === yest.toDateString()) ? s.count + 1 : 1;
+  s.lastDay = today;
+  save();
+  toast(`🔥 Streak: ${s.count} day${s.count!==1?'s':''}!`);
+}
+
+/* ---------- Today's Smart Plan (rule-based) ---------- */
+function renderToday(){
+  const box = $('#today-plan');
+  const nx = nextExam();
+
+  // gather pending chapters with priority score
+  const pending = [];
+  state.subjects.forEach(s => {
+    const exam = state.exams.find(e => e.subject.toLowerCase() === s.name.toLowerCase());
+    const examDays = exam ? daysUntil(exam.date) : 999;
+    s.chapters.forEach(c => {
+      if (c.done) return;
+      const tDays = c.target ? daysUntil(c.target) : 999;
+      pending.push({ sub: s, ch: c, examDays, tDays,
+        overdue: c.target && daysUntil(c.target) < 0 });
+    });
+  });
+
+  if (!pending.length && !nx){
+    box.innerHTML = `<div class="text-center py-10"><div class="text-5xl mb-3">🎉</div><p class="font-semibold">Nothing pending! All chapters done and no upcoming exams.</p><p class="text-sm text-slate-500">Load a preset or add chapters to get a plan.</p></div>`;
+    return;
+  }
+
+  // Rule 1: closest exam's pending chapters first
+  // Rule 2: overdue chapters, most overdue first
+  // Rule 3: chapters with nearest targets
+  pending.sort((a,b) => {
+    const sa = (a.overdue ? 0 : 1) * 10000 + a.examDays * 100 + Math.max(0, a.tDays);
+    const sb = (b.overdue ? 0 : 1) * 10000 + b.examDays * 100 + Math.max(0, b.tDays);
+    return sa - sb;
+  });
+  const focusSubject = nx ? nx.subject : (pending[0] ? pending[0].sub.name : null);
+  const examChapters = pending.filter(p => p.sub.name.toLowerCase() === String(focusSubject).toLowerCase());
+
+  let html = '';
+  if (nx){
+    html += `<div class="rounded-2xl p-4 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30">
+      <p class="text-xs font-bold uppercase tracking-wide text-indigo-500">Closest exam</p>
+      <p class="font-bold text-lg mt-1">${esc(nx.subject)} — in ${daysUntil(nx.date)} days (${fmtDate(nx.date)})</p>
+      <p class="text-sm text-indigo-600 dark:text-indigo-300 mt-1">Priority weight: chapters of the nearest exam rank above everything else.</p></div>`;
+  }
+  const overdueList = pending.filter(p => p.overdue);
+  if (overdueList.length){
+    html += `<div class="rounded-2xl p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30">
+      <p class="text-xs font-bold uppercase tracking-wide text-red-500">Overdue — clear these first</p>
+      <ul class="mt-2 space-y-1.5">${overdueList.slice(0,5).map(p => `
+        <li class="flex items-center gap-2 text-sm"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.sub.color}"></span>
+        <span class="font-semibold">${esc(p.sub.name)}</span> — ${esc(p.ch.title)} <span class="text-red-500 font-bold text-xs">(${Math.abs(daysUntil(p.ch.target))}d overdue)</span></li>`).join('')}
+      ${overdueList.length > 5 ? `<li class="text-xs text-slate-500">+${overdueList.length-5} more overdue…</li>` : ''}</ul></div>`;
+  }
+  const planItems = [];
+  if (examChapters.length){
+    for (let i = 0; i < Math.min(3, examChapters.length); i++) planItems.push(examChapters[i]);
+  }
+  for (const p of pending){ if (planItems.length >= 4) break; if (!planItems.includes(p)) planItems.push(p); }
+  planItems.length = Math.min(planItems.length, 4);
+
+  if (!planItems.length){
+    box.innerHTML = html + `<div class="text-center py-8"><div class="text-4xl mb-2">🌟</div><p class="font-semibold">All chapters done — you're fully prepared!</p><p class="text-sm text-slate-500">Use today for full-syllabus revision and past papers.</p></div>`;
+    return;
+  }
+
+  html += `<div class="grid gap-3 sm:grid-cols-2">` + planItems.map((p, i) => {
+    const why = p.overdue ? 'Overdue target' : (p.tDays <= 3 && p.tDays >= 0 ? 'Target due within days' : (p.sub.name.toLowerCase() === String(focusSubject).toLowerCase() ? 'Next exam subject' : 'Keeps overall readiness moving'));
+    return `
+    <div class="card p-4 flex items-start gap-3">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white shrink-0" style="background:${p.sub.color}">${i+1}</div>
+      <div class="flex-1 min-w-0">
+        <p class="text-[11px] font-bold uppercase tracking-wide" style="color:${p.sub.color}">${esc(p.sub.name)}</p>
+        <p class="font-semibold text-sm mt-0.5 leading-snug">${esc(p.ch.title)}</p>
+        <p class="text-xs text-slate-400 mt-1">${why}${p.ch.target ? ' · target ' + fmtDate(p.ch.target) : ''}</p>
+      </div>
+      <button data-quick-done="${p.sub.id}|${p.ch.id}" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-500/30 transition shrink-0">✔ Done</button>
+    </div>`;
+  }).join('') + `</div>`;
+
+  const doneTodayCount = state.subjects.reduce((acc, s) => acc + s.chapters.filter(c => c.done && c.doneDate === new Date().toDateString()).length, 0);
+  html += `<p class="text-xs text-slate-400">You completed ${doneTodayCount} chapter${doneTodayCount!==1?'s':''} today. Checking items off here updates the whole app instantly.</p>`;
+
+  box.innerHTML = html;
+}
+
+/* ---------- ICS Export ---------- */
+function icsEscape(s){ return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'); }
+function icsDate(dateStr, timeStr){
+  const t = (timeStr || '10:30').replace(':','');
+  return dateStr.replace(/-/g,'') + 'T' + t + '00';
+}
+function exportICS(){
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//BoardPulse//EN','CALSCALE:GREGORIAN'];
+  state.exams.forEach(e => {
+    lines.push('BEGIN:VEVENT',
+      'UID:' + e.id + '@boardpulse',
+      'DTSTART:' + icsDate(e.date, e.time),
+      'DURATION:PT3H',
+      'SUMMARY:' + icsEscape('📝 ' + e.subject + ' Board Exam'),
+      'DESCRIPTION:' + icsEscape('Exam code: ' + (e.code||'—') + ' — via BoardPulse'),
+      'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Exam tomorrow!','END:VALARM',
+      'END:VEVENT');
+  });
+  state.milestones.forEach(m => {
+    lines.push('BEGIN:VEVENT',
+      'UID:' + m.id + '@boardpulse',
+      'DTSTART;VALUE=DATE:' + m.date.replace(/-/g,''),
+      'DTEND;VALUE=DATE:' + m.date.replace(/-/g,''),
+      'SUMMARY:' + icsEscape(milestoneIcon(m.type) + ' ' + m.title + ' (' + m.type + ')'),
+      'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n')], {type:'text/calendar;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'boardpulse-exams.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
+  toast('📥 Calendar file downloaded — import into Google Calendar!');
+}
+
+/* ---------- Browser Reminders ---------- */
+let reminderTimer = null;
+function updateReminderBtn(){
+  const b = $('#btn-reminder');
+  const on = state.reminders;
+  b.textContent = on ? '🔔 Browser Reminder: On' : '🔕 Browser Reminder: Off';
+  b.className = 'btn-secondary ' + (on ? 'ring-2 ring-emerald-500' : '');
+}
+function startReminders(){
+  if (reminderTimer) clearInterval(reminderTimer);
+  if (!state.reminders) return;
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  reminderTimer = setInterval(() => {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const now = Date.now();
+    const lastShown = JSON.parse(localStorage.getItem('boardpulse.notified') || '{}');
+    upcomingExams().forEach(e => {
+      const days = daysUntil(e.date);
+      if (days !== null && days <= 2){
+        const key = e.id + ':' + e.date;
+        if (!lastShown[key]){
+          new Notification('BoardPulse Reminder', { body: `${e.subject} exam in ${days} day(s)! (${fmtDate(e.date)})` });
+          lastShown[key] = 1;
+          localStorage.setItem('boardpulse.notified', JSON.stringify(lastShown));
+        }
+      }
+    });
+  }, 60000);
+}
+
+/* ---------- Confetti (pure canvas, no libraries) ---------- */
+const confCanvas = $('#confetti-canvas');
+const confCtx = confCanvas ? confCanvas.getContext('2d') : null;
+let confParticles = [];
+let confRAF = null;
+function confettiResize(){
+  if (!confCanvas) return;
+  confCanvas.width = window.innerWidth * devicePixelRatio;
+  confCanvas.height = window.innerHeight * devicePixelRatio;
+  confCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+if (confCanvas){ window.addEventListener('resize', confettiResize); confettiResize(); }
+const CONF_COLORS = ['#6366f1','#10b981','#f59e0b','#ef4444','#06b6d4','#ec4899','#facc15'];
+function burstConfetti(cx, cy, count=120){
+  if (!confCtx) return;
+  for (let i = 0; i < count; i++){
+    const ang = Math.random() * Math.PI * 2;
+    const speed = 3 + Math.random() * 9;
+    confParticles.push({
+      x: cx, y: cy,
+      vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed - 3,
+      w: 5 + Math.random() * 6, h: 8 + Math.random() * 8,
+      rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+      color: CONF_COLORS[(Math.random() * CONF_COLORS.length) | 0],
+      life: 1
+    });
+  }
+  if (!confRAF) confRAF = requestAnimationFrame(confettiFrame);
+}
+function confettiFrame(){
+  confCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  confParticles = confParticles.filter(p => p.life > 0 && p.y < window.innerHeight + 40);
+  confParticles.forEach(p => {
+    p.vy += 0.18;          // gravity
+    p.vx *= 0.99;           // drag
+    p.x += p.vx; p.y += p.vy;
+    p.rot += p.vr;
+    p.life -= 0.008;
+    confCtx.save();
+    confCtx.globalAlpha = Math.max(0, p.life);
+    confCtx.translate(p.x, p.y);
+    confCtx.rotate(p.rot);
+    confCtx.fillStyle = p.color;
+    confCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    confCtx.restore();
+  });
+  if (confParticles.length){ confRAF = requestAnimationFrame(confettiFrame); }
+  else { confRAF = null; confCtx.clearRect(0, 0, window.innerWidth, window.innerHeight); }
+}
+function celebrate(){
+  burstConfetti(window.innerWidth * 0.5, window.innerHeight * 0.35, 110);
+  setTimeout(() => burstConfetti(window.innerWidth * 0.25, window.innerHeight * 0.5, 60), 200);
+  setTimeout(() => burstConfetti(window.innerWidth * 0.75, window.innerHeight * 0.5, 60), 350);
+}
+function subjectComplete(s){ return s.chapters.length > 0 && s.chapters.every(c => c.done); }
+
+/* ---------- Pomodoro Focus Timer ---------- */
+const POM_DUR = { focus: 25 * 60, break: 5 * 60 };
+const pom = { mode: 'focus', running: false, remaining: POM_DUR.focus, endTs: 0, iv: null };
+
+function pomTotalSeconds(){ return POM_DUR[pom.mode]; }
+function pomRender(){
+  const r = Math.max(0, Math.round(pom.remaining));
+  const txt = `${pad(Math.floor(r / 60))}:${pad(r % 60)}`;
+  $('#pom-time').textContent = txt;
+  $('#pom-mini').textContent = txt;
+  $('#pom-state').textContent = pom.running ? (pom.mode === 'focus' ? 'Focusing…' : 'On break ☕') : (pom.remaining < pomTotalSeconds() ? 'Paused' : 'Ready');
+  $('#pom-start').textContent = pom.running ? '⏸ Pause' : '▶ Start';
+  $$('.pom-mode-btn').forEach(b => {
+    const on = b.dataset.pomMode === pom.mode;
+    b.className = 'pom-mode-btn flex-1 py-1.5 rounded-xl text-xs font-bold transition ' +
+      (on ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700');
+  });
+  const f = state.focus;
+  $('#pom-stats').textContent = `Focused: ${f.totalMinutes} min · ${f.sessions} session${f.sessions !== 1 ? 's' : ''}`;
+  const sub = f.subject || 'General study';
+  $('#pom-sub-label').textContent = pom.running || f.subject
+    ? (pom.mode === 'focus' ? `Studying: ${sub}` : `Break · after ${sub}`) : '25 min focus · 5 min break';
+}
+function pomRenderSubjects(){
+  const sel = $('#pom-subject');
+  const cur = state.focus.subject || '';
+  const opts = ['<option value="">General study</option>']
+    .concat(state.subjects.map(s => `<option value="${esc(s.name)}" ${s.name === cur ? 'selected' : ''}>${esc(s.name)}</option>`));
+  sel.innerHTML = opts.join('');
+}
+function pomTick(){
+  if (!pom.running) return;
+  pom.remaining = Math.max(0, (pom.endTs - Date.now()) / 1000);
+  if (pom.remaining <= 0.4){
+    pom.running = false;
+    clearInterval(pom.iv); pom.iv = null;
+    if (pom.mode === 'focus'){
+      state.focus.totalMinutes += 25;
+      state.focus.sessions += 1;
+      save();
+      pom.mode = 'break';
+      pom.remaining = POM_DUR.break;
+      celebrate();
+      toast('🍅 Focus session complete! 25 min banked — take a 5 min break.');
+    } else {
+      pom.mode = 'focus';
+      pom.remaining = POM_DUR.focus;
+      toast('☕ Break over — ready for another focus round?');
+    }
+  }
+  pomRender();
+}
+function pomStartPause(){
+  if (pom.running){
+    pom.running = false;
+    clearInterval(pom.iv); pom.iv = null;
+  } else {
+    if (pom.remaining <= 0.4) pom.remaining = pomTotalSeconds();
+    pom.running = true;
+    pom.endTs = Date.now() + pom.remaining * 1000;
+    clearInterval(pom.iv); pom.iv = setInterval(pomTick, 250);
+  }
+  pomRender();
+}
+function pomReset(){
+  pom.running = false;
+  clearInterval(pom.iv); pom.iv = null;
+  pom.remaining = pomTotalSeconds();
+  pomRender();
+}
+$('#pom-start').addEventListener('click', pomStartPause);
+$('#pom-reset').addEventListener('click', pomReset);
+$('#pom-header').addEventListener('click', () => {
+  const body = $('#pom-body');
+  const open = body.classList.toggle('hidden') === false;
+  $('#pom-chevron').classList.toggle('rotate-180', open);
+});
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-pom-mode]');
+  if (!b) return;
+  if (pom.running && !confirm('Timer is running. Switch mode and reset?')) return;
+  pom.running = false;
+  clearInterval(pom.iv); pom.iv = null;
+  pom.mode = b.dataset.pomMode;
+  pom.remaining = pomTotalSeconds();
+  pomRender();
+});
+$('#pom-subject').addEventListener('change', ev => {
+  state.focus.subject = ev.target.value;
+  save(); pomRender();
+});
+
+/* ---------- Exam Day Bag Checklist ---------- */
+const BAG_ITEMS = [
+  { key: 'admit',  label: 'Admit Card',                icon: '🎫' },
+  { key: 'id',     label: 'School ID',                 icon: '🪪' },
+  { key: 'pens',   label: '2 Blue/Black Ball Pens',    icon: '🖊️' },
+  { key: 'pouch',  label: 'Transparent Pouch',        icon: '👝' },
+  { key: 'watch',  label: 'Analog Watch',              icon: '⌚' },
+  { key: 'water',  label: 'Water Bottle',              icon: '💧' },
+];
+function renderBag(){
+  const box = $('#bag-card');
+  const packed = BAG_ITEMS.filter(i => state.checklist[i.key]).length;
+  const all = packed === BAG_ITEMS.length;
+  box.innerHTML = `
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <p class="text-sm font-semibold">${all ? '🎉 Bag fully packed — you are exam-ready!' : `${packed}/${BAG_ITEMS.length} packed`}</p>
+      <button id="bag-clear" class="text-xs font-semibold text-slate-400 hover:text-red-500 transition">Clear all</button>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-3">
+      ${BAG_ITEMS.map(i => `
+      <label class="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl px-3 py-2.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition ${state.checklist[i.key] ? 'opacity-60' : ''}">
+        <input type="checkbox" data-bag="${i.key}" ${state.checklist[i.key] ? 'checked' : ''} class="w-5 h-5 accent-indigo-600 cursor-pointer shrink-0">
+        <span class="text-xl">${i.icon}</span>
+        <span class="text-sm font-medium ${state.checklist[i.key] ? 'line-through' : ''}">${i.label}</span>
+      </label>`).join('')}
+    </div>`;
+  const clr = $('#bag-clear');
+  if (clr) clr.addEventListener('click', () => { state.checklist = {}; save(); renderBag(); toast('Checklist cleared'); });
+}
+document.addEventListener('change', ev => {
+  const cb = ev.target.closest('input[data-bag]');
+  if (!cb) return;
+  state.checklist[cb.dataset.bag] = cb.checked;
+  save(); renderBag();
+  const packed = BAG_ITEMS.filter(i => state.checklist[i.key]).length;
+  if (packed === BAG_ITEMS.length){ celebrate(); toast('🎒 Everything packed — go ace it!'); }
+});
+
+/* ---------- Backup & Restore ---------- */
+function exportBackup(){
+  const payload = JSON.stringify({ app: 'BoardPulse', version: 1, exportedAt: new Date().toISOString(), data: state }, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `boardpulse-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
+  toast('💾 Backup downloaded!');
+}
+function importBackup(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const data = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+      if (!data || typeof data !== 'object' || !Array.isArray(data.exams) || !Array.isArray(data.subjects)){
+        throw new Error('missing exams/subjects');
+      }
+      if (!confirm('This will replace ALL current BoardPulse data with the backup. Continue?')) return;
+      state = Object.assign({
+        exams: [], milestones: [], subjects: [],
+        streak: { count: 0, lastDay: null },
+        theme: 'light', presetLoaded: false, reminders: false,
+        focus: { totalMinutes: 0, sessions: 0, subject: '' },
+        checklist: {},
+      }, data);
+      save(); applyTheme(); updateReminderBtn(); renderAll(); pomRenderSubjects(); pomRender();
+      if (state.subjects.length) state.subjects[0]._open = true;
+      renderSubjects();
+      toast('📂 Backup restored successfully!');
+    } catch (e){
+      console.warn('import failed', e);
+      toast('⚠️ Invalid backup file');
+    }
+  };
+  reader.readAsText(file);
+}
+$('#btn-backup-export').addEventListener('click', exportBackup);
+$('#btn-backup-import').addEventListener('click', () => $('#import-file').click());
+$('#import-file').addEventListener('change', ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (f) importBackup(f);
+  ev.target.value = '';
+});
+
+/* ---------- Modal system ---------- */
+function openModal(title, bodyHTML, onSubmit){
+  $('#modal-title').textContent = title;
+  $('#modal-body').innerHTML = bodyHTML;
+  $('#modal-backdrop').classList.remove('hidden');
+  $('#modal-backdrop').classList.add('flex');
+  const form = $('#modal-body form');
+  if (form) form.addEventListener('submit', ev => { ev.preventDefault(); if (onSubmit(form)) closeModal(); });
+}
+function closeModal(){
+  $('#modal-backdrop').classList.add('hidden');
+  $('#modal-backdrop').classList.remove('flex');
+}
+function field(label, name, type, value='', required=false, extra=''){
+  return `<div><label class="form-label">${label}</label><input ${extra} type="${type}" name="${name}" value="${esc(value)}" class="input" ${required?'required':''}></div>`;
+}
+
+function examModal(exam){
+  const isEdit = !!exam;
+  openModal(isEdit ? '✏️ Edit Exam' : '＋ Add Exam', `
+    <form class="space-y-3">
+      ${field('Subject','subject','text', exam?.subject||'', true)}
+      ${field('Date','date','date', exam?.date||futureDate(30), true)}
+      ${field('Time','time','time', exam?.time||'10:30')}
+      ${field('Exam Code','code','text', exam?.code||'')}
+      <button class="btn-primary w-full mt-2">${isEdit?'Save Changes':'Add Exam'}</button>
+    </form>`,
+    form => {
+      const data = Object.fromEntries(new FormData(form));
+      if (isEdit){ Object.assign(exam, data); }
+      else { state.exams.push({ id: uid(), ...data }); }
+      save(); renderAll();
+      toast(isEdit ? 'Exam updated' : '✅ Exam added');
+      return true;
+    });
+}
+
+function milestoneModal(){
+  openModal('＋ Add Milestone', `
+    <form class="space-y-3">
+      ${field('Title','title','text','', true, 'placeholder="Pre-Board Exam I"')}
+      <div><label class="form-label">Type</label>
+        <select name="type" class="input">${MILESTONE_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></div>
+      ${field('Date','date','date', futureDate(20), true)}
+      <button class="btn-primary w-full mt-2">Add Milestone</button>
+    </form>`,
+    form => {
+      const data = Object.fromEntries(new FormData(form));
+      state.milestones.push({ id: uid(), ...data });
+      save(); renderAll();
+      toast('🏁 Milestone added');
+      return true;
+    });
+}
+
+function subjectModal(){
+  openModal('＋ Add Subject', `
+    <form class="space-y-3">
+      ${field('Subject name','name','text','', true, 'placeholder="e.g. Computer Science"')}
+      <div><label class="form-label">Color</label>
+        <div class="flex gap-2 flex-wrap">${SUBJECT_COLORS.map((c,i)=>`<label class="cursor-pointer"><input type="radio" name="color" value="${c}" class="sr-only peer" ${i===0?'checked':''}><span class="block w-8 h-8 rounded-lg peer-checked:ring-2 ring-offset-2 ring-slate-400 dark:ring-offset-slate-900" style="background:${c}"></span></label>`).join('')}</div></div>
+      <button class="btn-primary w-full mt-2">Add Subject</button>
+    </form>`,
+    form => {
+      const data = Object.fromEntries(new FormData(form));
+      state.subjects.push({ id: uid(), name: data.name, color: data.color || '#6366f1', chapters: [] });
+      save(); renderAll();
+      toast('📚 Subject added');
+      return true;
+    });
+}
+
+/* ---------- Empty state ---------- */
+function emptyState(title, sub){
+  return `<div class="col-span-full text-center py-10 card p-8">
+    <div class="text-4xl mb-2">🗂</div>
+    <p class="font-semibold">${title}</p>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">${sub}</p>
+  </div>`;
+}
+
+/* ---------- Render all ---------- */
+function renderAll(){
+  renderStats();
+  renderWarnings();
+  renderExamCards();
+  renderMilestones();
+  renderSubjects();
+  renderToday();
+  renderBag();
+  pomRenderSubjects();
+  pomRender();
+}
+
+/* ---------- Event delegation ---------- */
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('button');
+  if (!t) return;
+
+  if (t.id === 'btn-add-exam') return examModal();
+  if (t.id === 'btn-add-milestone') return milestoneModal();
+  if (t.id === 'btn-add-subject') return subjectModal();
+  if (t.id === 'modal-close') return closeModal();
+
+  const editId = t.dataset.editExam;
+  if (editId){ const e = state.exams.find(x=>x.id===editId); if (e) examModal(e); return; }
+
+  if (t.dataset.delExam){
+    const e = state.exams.find(x=>x.id===t.dataset.delExam);
+    if (e && confirm(`Delete exam "${e.subject}"?`)){ state.exams = state.exams.filter(x=>x.id!==e.id); save(); renderAll(); toast('Exam deleted'); }
+    return;
+  }
+  if (t.dataset.delMs){
+    state.milestones = state.milestones.filter(x=>x.id!==t.dataset.delMs);
+    save(); renderAll(); toast('Milestone deleted'); return;
+  }
+  if (t.dataset.delSubject){
+    const s = state.subjects.find(x=>x.id===t.dataset.delSubject);
+    if (s && confirm(`Delete subject "${s.name}" and all its chapters?`)){ state.subjects = state.subjects.filter(x=>x.id!==s.id); save(); renderAll(); toast('Subject deleted'); }
+    return;
+  }
+  if (t.dataset.delChapter){
+    const [sid, cid] = t.dataset.delChapter.split('|');
+    const s = state.subjects.find(x=>x.id===sid);
+    if (s){ s.chapters = s.chapters.filter(c=>c.id!==cid); save(); renderAll(); }
+    return;
+  }
+  if (t.dataset.toggleSubject){
+    const s = state.subjects.find(x=>x.id===t.dataset.toggleSubject);
+    if (s){ s._open = !s._open; renderSubjects(); }
+    return;
+  }
+  if (t.dataset.quickDone){
+    const [sid, cid] = t.dataset.quickDone.split('|');
+    const s = state.subjects.find(x=>x.id===sid);
+    const c = s && s.chapters.find(x=>x.id===cid);
+    if (s && c && !c.done){
+      const wasComplete = subjectComplete(s);
+      c.done = true; c.doneDate = new Date().toDateString();
+      registerStreakActivity(); save(); renderAll();
+      if (!wasComplete && subjectComplete(s)){ celebrate(); toast(`🎉 All of ${s.name} complete — outstanding!`); }
+      else { burstConfetti(window.innerWidth * 0.5, window.innerHeight * 0.55, 50); toast('✅ Nice! Chapter marked done.'); }
+    }
+    return;
+  }
+  if (t.dataset.tab){
+    $$('.tab-btn').forEach(b => {
+      const on = b === t;
+      b.className = 'tab-btn px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition ' + (on ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700');
+    });
+    ['dashboard','today','subjects'].forEach(k => $('#tab-'+k).classList.toggle('hidden', k !== t.dataset.tab));
+    return;
+  }
+});
+
+// Prevent backdrop close from matching delete buttons: only direct backdrop click closes
+$('#modal-backdrop').addEventListener('click', ev => { if (ev.target === $('#modal-backdrop')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// checkbox toggles (chapter done/undone)
+document.addEventListener('change', ev => {
+  const cb = ev.target.closest('input[data-chapter]');
+  if (!cb) return;
+  const [sid, cid] = cb.dataset.chapter.split('|');
+  const s = state.subjects.find(x=>x.id===sid);
+  const c = s && s.chapters.find(x=>x.id===cid);
+  if (!c) return;
+  const wasComplete = subjectComplete(s);
+  c.done = cb.checked;
+  c.doneDate = cb.checked ? new Date().toDateString() : null;
+  if (cb.checked) registerStreakActivity();
+  save(); renderAll();
+  if (cb.checked){
+    if (!wasComplete && subjectComplete(s)){ celebrate(); toast(`🎉 All of ${s.name} complete — outstanding!`); }
+    else burstConfetti(window.innerWidth * 0.5, window.innerHeight * 0.55, 50);
+  }
+});
+
+// add chapter form
+document.addEventListener('submit', ev => {
+  const f = ev.target.closest('form[data-add-chapter]');
+  if (!f) return;
+  ev.preventDefault();
+  const sid = f.dataset.addChapter;
+  const s = state.subjects.find(x=>x.id===sid);
+  if (!s) return;
+  const fd = new FormData(f);
+  const title = (fd.get('title')||'').toString().trim();
+  if (!title) return;
+  s.chapters.push({ id: uid(), title, target: fd.get('target') || null, done: false, doneDate: null });
+  save(); renderAll();
+  toast('＋ Chapter added');
+});
+
+// header buttons
+$('#btn-theme').addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(); save();
+});
+function applyTheme(){
+  const dark = state.theme === 'dark';
+  document.documentElement.classList.toggle('dark', dark);
+  $('#icon-sun').classList.toggle('hidden', !dark);
+  $('#icon-moon').classList.toggle('hidden', dark);
+}
+// preset buttons (Class 11 & 12, Science & Commerce)
+$$('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (state.presetLoaded || state.exams.length){
+      if (!confirm('This replaces your current exams, milestones and subjects. Continue?')) return;
+    }
+    const [klass, stream] = btn.dataset.preset.split(':');
+    applyPreset(klass, stream);
+  });
+});
+$('#btn-export-ics').addEventListener('click', () => {
+  if (!state.exams.length && !state.milestones.length) return toast('Nothing to export yet');
+  exportICS();
+});
+$('#btn-reminder').addEventListener('click', async () => {
+  if (!state.reminders){
+    if ('Notification' in window){
+      const p = await Notification.requestPermission();
+      if (p !== 'granted'){ toast('⚠️ Notifications blocked in browser settings'); return; }
+    } else { toast('This browser does not support notifications'); return; }
+    state.reminders = true;
+    toast('🔔 Reminders enabled — you will be alerted for exams within 2 days');
+  } else {
+    state.reminders = false;
+    toast('🔕 Reminders disabled');
+  }
+  save(); updateReminderBtn(); startReminders();
+});
+$('#modal-close').addEventListener('click', closeModal);
+
+/* ---------- Init ---------- */
+load();
+applyTheme();
+updateReminderBtn();
+if (!state.exams.length && !state.subjects.length && !state.milestones.length && !state.presetLoaded){
+  applyPreset('12', 'science'); // rich dashboard right away on first load
+} else {
+  renderAll();
+}
+startTicker();
+startReminders();
+// open the first subject card by default
+if (state.subjects.length) state.subjects[0]._open = true;
+renderSubjects();
+// keep day-based numbers fresh if page stays open across midnight
+setInterval(() => { renderStats(); renderWarnings(); renderToday(); renderMilestones(); }, 60000);
+</script>
+</body>
+</html>
